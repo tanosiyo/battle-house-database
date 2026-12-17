@@ -1,0 +1,7 @@
+バトルハウス型一覧さん
+
+公開サイトURL:
+https://tanosiyo.github.io/battle-house-database/?utm_source=chatgpt.com
+
+GitHubリポジトリ:
+https://github.com/tanosiyo/battle-house-database
