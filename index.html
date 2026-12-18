@@ -656,6 +656,42 @@ function damageRolls(level,power,atk,def,stab,mult,parentChild=false){
  if(parentChild) rolls=rolls.map(d=>roundGen6(d*.5));
  return [Math.min(...rolls),Math.max(...rolls)];
 }
+function damageAfterDefenderItem(level,power,atk,def,stab,mult,moveType,item,maxHp,parentChild=false){
+ const berryByType={"ノーマル":"ホズのみ","ほのお":"オッカのみ","みず":"イトケのみ","でんき":"ソクノのみ","くさ":"リンドのみ","こおり":"ヤチェのみ","かくとう":"ヨプのみ","どく":"ビアーのみ","じめん":"シュカのみ","ひこう":"バコウのみ","エスパー":"ウタンのみ","むし":"タンガのみ","いわ":"ヨロギのみ","ゴースト":"カシブのみ","ドラゴン":"ハバンのみ","あく":"ナモのみ","はがね":"リリバのみ","フェアリー":"ロゼルのみ"};
+ const berry=berryByType[moveType]===item && mult>1 || item==="ホズのみ" && moveType==="ノーマル" && mult>=1;
+ const full=damageRolls(level,power,atk,def,stab,mult,false);
+ const second=parentChild?damageRolls(level,power,atk,def,stab,mult,true):[0,0];
+ const results=[];
+ for(let a=85;a<=100;a++) for(let b=85;b<= (parentChild?100:85);b++){
+   let hit1=Math.floor((Math.floor(Math.floor(22*power*atk/def)/50)+2)*a/100);
+   if(stab)hit1=roundGen6(hit1*1.5);
+   hit1=Math.floor(hit1*mult);
+   let hit2=0;
+   if(parentChild){
+     hit2=Math.floor((Math.floor(Math.floor(22*power*atk/def)/50)+2)*b/100);
+     if(stab)hit2=roundGen6(hit2*1.5);
+     hit2=Math.floor(hit2*mult);
+     hit2=roundGen6(hit2*.5);
+   }
+   let hpLeft=maxHp, consumed=false;
+   if(berry && !consumed && hit1>0){hit1=Math.max(1,roundGen6(hit1*.5));consumed=true;}
+   hpLeft=Math.max(0,hpLeft-hit1);
+   if(item==="オボンのみ" && hpLeft>0 && hpLeft<=Math.floor(maxHp/2)){
+     hpLeft=Math.min(maxHp,hpLeft+Math.max(1,Math.floor(maxHp/4)));
+     consumed=true;
+   }
+   if(parentChild){
+     if(berry && !consumed && hit2>0){hit2=Math.max(1,roundGen6(hit2*.5));consumed=true;}
+     hpLeft=Math.max(0,hpLeft-hit2);
+     if(item==="オボンのみ" && !consumed && hpLeft>0 && hpLeft<=Math.floor(maxHp/2)){
+       hpLeft=Math.min(maxHp,hpLeft+Math.max(1,Math.floor(maxHp/4)));
+       consumed=true;
+     }
+   }
+   results.push(maxHp-hpLeft);
+ }
+ return [Math.min(...results),Math.max(...results)];
+}
 function calcStatLine(r){
  const dex=battleDex[r.name];
  if(!dex) return `<p><b>計算データ：</b>このポケモンの種族値・タイプデータが未登録のため、計算対象外。対応データを追加すれば計算できる。</p>`;
@@ -676,16 +712,13 @@ function calcStatLine(r){
  const ownMoves=[["おんがえし","ノーマル",102,true,false],["グロウパンチ","かくとう",40,false,false],["じしん","じめん",100,false,false],["かみくだく","あく",80,false,false],["ふいうち","あく",80,false,true]];
  const dmgRows=ownMoves.map(([m,t,power,stab,priority])=>{
    const mult=typeMult(t,ownTypes);
-   const normal=damageRolls(50,power,177,def,stab,mult,false);
-   const parent=damageRolls(50,power,177,def,stab,mult,true);
-   const total=[normal[0]+parent[0],normal[1]+parent[1]];
-   const boostedAtk= 177*2;
-   const boosted=damageRolls(50,power,Math.floor(boostedAtk),def,stab,mult,false);
-   const boosted2=damageRolls(50,power,Math.floor(boostedAtk),def,stab,mult,true);
-   const totalBoost=[boosted[0]+boosted2[0],boosted[1]+boosted2[1]];
+   const total=damageAfterDefenderItem(50,power,177,def,stab,mult,t,r.item,hp,true);
+   const boostedAtk=177*2;
+   const totalBoost=damageAfterDefenderItem(50,power,Math.floor(boostedAtk),def,stab,mult,t,r.item,hp,true);
    const pct=x=>`${(x/hp*100).toFixed(1)}%`;
    const ko=x=>x[0]>=hp?"確定1発":x[1]>=hp?"乱数1発":x[0]*2>=hp?"確定2発以上":"確定3発以上";
-   return `<tr><td>${m}${priority?"（先制+1）":""}</td><td>${mult}倍</td><td>${total[0]}–${total[1]} (${pct(total[0])}–${pct(total[1])})</td><td>${ko(total)}</td><td>${totalBoost[0]}–${totalBoost[1]}</td></tr>`;
+   const itemNote=r.item==="オボンのみ"?"（オボン回復込み）":(["ホズのみ","オッカのみ","イトケのみ","ソクノのみ","リンドのみ","ヤチェのみ","ヨプのみ","ビアーのみ","シュカのみ","バコウのみ","ウタンのみ","タンガのみ","ヨロギのみ","カシブのみ","ハバンのみ","ナモのみ","リリバのみ","ロゼルのみ"].includes(r.item)?"（半減きのみ込み）":"");
+   return `<tr><td>${m}${priority?"（先制+1）":""}</td><td>${mult}倍</td><td>${total[0]}–${total[1]} (${pct(total[0])}–${pct(total[1])}) ${itemNote}</td><td>${ko(total)}</td><td>${totalBoost[0]}–${totalBoost[1]}</td></tr>`;
  }).join("");
  const rows=r.moves.map(m=>{
    const mv=gen6Moves[m];
@@ -734,7 +767,7 @@ function calcStatLine(r){
    const cond=(m==="ふんか"||m==="しおふき")?"（HP満タン時威力）":"";
    return `<tr><td>${esc(m)}</td><td>${cat} ${typ} 威力${power}${stab>1?" STAB": ""}${cond}</td><td>${lo}–${hi} (${(lo/181*100).toFixed(1)}–${(hi/181*100).toFixed(1)}%)</td><td>${lo>=181?"耐えない":hi>=181?"乱数で耐えない可能性":"耐える"}</td></tr>`;
  }).join("");
- return `<div class="calc-detail"><h3>戦闘計算（Lv.50 / 個体値31想定）</h3><p>相手実数値：HP ${hp} / A ${atk} / B ${def} / C ${spa} / D ${spd} / S ${spe}</p><section class="speed-panel"><div class="speed-panel-title"><span>⚡ 素早さ比較</span><span class="speed-opponent">${esc(r.name)}：S ${spe}</span></div><div class="speed-grid"><div class="speed-step ${firstSpeedClass}"><div class="speed-step-label">初ターン</div><div class="speed-step-sub">メガシンカしたターン／メガ前 S156</div><div class="speed-result">${speedOrderFirst}</div></div><div class="speed-step ${afterSpeedClass}"><div class="speed-step-label">2ターン目以降</div><div class="speed-step-sub">メガ後 S167</div><div class="speed-result">${speedOrderAfter}</div></div></div><p class="speed-note">※ 第6世代はメガシンカしたターンのみ、メガ前の素早さで行動順を判定。</p></section><p>先制技判定：ふいうちは優先度+1。相手の素早さに関係なく通常優先度の技より先に行動。ただし、相手の先制技・行動不能条件などで順番や成功可否が変わる場合があります。</p><h4>1. メガガルーラからの与ダメージ</h4><table class="calc-table"><tr><th>技</th><th>相性</th><th>通常時（親子愛2発合計）</th><th>確定数</th><th>グロパン後A+2</th></tr>${dmgRows}</table><h4>2. 相手の登録技からの被ダメージ</h4><table class="calc-table"><tr><th>相手の技</th><th>技データ</th><th>ダメージ（HP181比）</th><th>判定</th></tr>${rows}</table><small>簡易計算：提示された第6世代技データを使用。威力変動技・反射技などは個別計算が必要なため未計算。相手の特性・急所・天候・壁・能力ランク・技の追加効果、HP満タン条件の実際のHP状態などは未反映。STAB・タイプ相性に加え、こだわりハチマキ／メガネ、いのちのたま、ちからのハチマキ、ものしりメガネ、たつじんのおび、タイプ強化アイテムを反映。ジュエルは消費前の1回分として扱う。グロウパンチを1回使用した後の次ターンA+2は攻撃2倍として計算。ふいうちは第6世代威力80・あく物理・優先度+1として、かみくだくと同じ威力・相性・火力で計算（相手が攻撃技を選択している場合に成功）。</small></div>`;
+ return `<div class="calc-detail"><h3>戦闘計算（Lv.50 / 個体値31想定）</h3><p>相手実数値：HP ${hp} / A ${atk} / B ${def} / C ${spa} / D ${spd} / S ${spe}</p><section class="speed-panel"><div class="speed-panel-title"><span>⚡ 素早さ比較</span><span class="speed-opponent">${esc(r.name)}：S ${spe}</span></div><div class="speed-grid"><div class="speed-step ${firstSpeedClass}"><div class="speed-step-label">初ターン</div><div class="speed-step-sub">メガシンカしたターン／メガ前 S156</div><div class="speed-result">${speedOrderFirst}</div></div><div class="speed-step ${afterSpeedClass}"><div class="speed-step-label">2ターン目以降</div><div class="speed-step-sub">メガ後 S167</div><div class="speed-result">${speedOrderAfter}</div></div></div><p class="speed-note">※ 第6世代はメガシンカしたターンのみ、メガ前の素早さで行動順を判定。</p></section><p>先制技判定：ふいうちは優先度+1。相手の素早さに関係なく通常優先度の技より先に行動。ただし、相手の先制技・行動不能条件などで順番や成功可否が変わる場合があります。</p><h4>1. メガガルーラからの与ダメージ</h4><table class="calc-table"><tr><th>技</th><th>相性</th><th>通常時（親子愛2発合計）</th><th>確定数</th><th>グロパン後A+2</th></tr>${dmgRows}</table><h4>2. 相手の登録技からの被ダメージ</h4><table class="calc-table"><tr><th>相手の技</th><th>技データ</th><th>ダメージ（HP181比）</th><th>判定</th></tr>${rows}</table><small>簡易計算：提示された第6世代技データを使用。威力変動技・反射技などは個別計算が必要なため未計算。相手の特性・急所・天候・壁・能力ランク・技の追加効果、HP満タン条件の実際のHP状態などは未反映。STAB・タイプ相性に加え、相手の半減きのみ（ホズのみ含む）とオボンのみの回復、こだわりハチマキ／メガネ、いのちのたま、ちからのハチマキ、ものしりメガネ、たつじんのおび、タイプ強化アイテムを反映。ジュエルは消費前の1回分として扱う。グロウパンチを1回使用した後の次ターンA+2は攻撃2倍として計算。ふいうちは第6世代威力80・あく物理・優先度+1として、かみくだくと同じ威力・相性・火力で計算（相手が攻撃技を選択している場合に成功）。</small></div>`;
 }
 
 function render(){
