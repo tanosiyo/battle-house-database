@@ -40,6 +40,56 @@ footer{margin-top:28px;color:var(--muted);font-size:12px;text-align:center}
 
 .calc-detail{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}.calc-detail h3{font-size:16px;margin:0 0 8px;color:#b9dcff}.calc-detail h4{font-size:14px;margin:14px 0 7px}.calc-detail p{font-size:13px;line-height:1.6;color:#d8e5f3}.calc-table{width:100%;border-collapse:collapse;font-size:12px;display:block;overflow-x:auto;white-space:nowrap}.calc-table th,.calc-table td{padding:7px 8px;border:1px solid #40516a;text-align:left}.calc-table th{background:#26384d;color:#d9eaff}.calc-table td{background:#172333}.calc-detail small{display:block;color:var(--muted);font-size:11px;line-height:1.5;margin-top:9px}
 
+/* ===== 素早さ比較パネル ===== */
+.speed-panel{
+  margin:14px 0 18px;
+  padding:16px;
+  border:1px solid #3b5878;
+  border-radius:15px;
+  background:linear-gradient(145deg,#172b42,#111d2e);
+}
+.speed-panel-title{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-bottom:12px;
+  color:#d9edff;
+  font-size:15px;
+  font-weight:800;
+}
+.speed-opponent{
+  padding:4px 9px;
+  border-radius:999px;
+  background:#243b55;
+  color:#bfe3ff;
+  font-size:12px;
+}
+.speed-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px;
+}
+.speed-step{
+  min-width:0;
+  padding:13px;
+  border:1px solid #3b506b;
+  border-radius:12px;
+  background:#17263a;
+}
+.speed-step-label{font-size:14px;font-weight:800;color:#f3f7fc}
+.speed-step-sub{margin-top:3px;color:#a9b9ce;font-size:11px;line-height:1.5}
+.speed-result{margin-top:12px;font-size:16px;font-weight:850;line-height:1.45}
+.speed-step.kang-first{border-color:#397c62;background:linear-gradient(145deg,#173b35,#172b37)}
+.speed-step.kang-first .speed-result{color:#8ee0b2}
+.speed-step.opponent-first{border-color:#93613c;background:linear-gradient(145deg,#402b22,#2b2630)}
+.speed-step.opponent-first .speed-result{color:#ffc18e}
+.speed-step.speed-tie{border-color:#8a7540;background:linear-gradient(145deg,#3b3521,#292b30)}
+.speed-step.speed-tie .speed-result{color:#f4dc8c}
+.speed-note{margin:11px 0 0!important;color:#a9b9ce!important;font-size:11px!important}
+@media(max-width:520px){.speed-grid{grid-template-columns:1fr}.speed-panel{padding:12px}.speed-result{font-size:15px}}
+
 /* ===== 見やすさ改善テーマ ===== */
 :root{
   color-scheme:dark;
@@ -618,6 +668,8 @@ function calcStatLine(r){
  const spe=rstat(sB,31,ev[5],50,n[4]);
  const speedOrderFirst=spe>156?`${r.name}が先制`:spe<156?"メガガルーラが先制":"同速（素早さ同値）";
  const speedOrderAfter=spe>167?`${r.name}が先制`:spe<167?"メガガルーラが先制":"同速（素早さ同値）";
+ const firstSpeedClass=speedOrderFirst==="メガガルーラが先制"?"kang-first":speedOrderFirst==="同速（素早さ同値）"?"speed-tie":"opponent-first";
+ const afterSpeedClass=speedOrderAfter==="メガガルーラが先制"?"kang-first":speedOrderAfter==="同速（素早さ同値）"?"speed-tie":"opponent-first";
  const ownTypes=dex.types;
  const ownMoves=[["おんがえし","ノーマル",102,true,false],["グロウパンチ","かくとう",40,false,false],["じしん","じめん",100,false,false],["かみくだく","あく",80,false,false],["ふいうち","あく",80,false,true]];
  const dmgRows=ownMoves.map(([m,t,power,stab,priority])=>{
@@ -654,7 +706,7 @@ function calcStatLine(r){
    const cond=(m==="ふんか"||m==="しおふき")?"（HP満タン時威力）":"";
    return `<tr><td>${esc(m)}</td><td>${cat} ${typ} 威力${power}${stab>1?" STAB": ""}${cond}</td><td>${lo}–${hi} (${(lo/181*100).toFixed(1)}–${(hi/181*100).toFixed(1)}%)</td><td>${lo>=181?"耐えない":hi>=181?"乱数で耐えない可能性":"耐える"}</td></tr>`;
  }).join("");
- return `<div class="calc-detail"><h3>戦闘計算（Lv.50 / 個体値31想定）</h3><p>相手実数値：HP ${hp} / A ${atk} / B ${def} / C ${spa} / D ${spd} / S ${spe}</p><h4>素早さ判定（メガガルーラ）</h4><p>初ターン（メガシンカしたターン・S156）：${speedOrderFirst}。</p><p>次ターン以降（メガ後・S167）：${speedOrderAfter}。</p><p>先制技判定：ふいうちは優先度+1。相手の素早さに関係なく通常優先度の技より先に行動。ただし、相手の先制技・行動不能条件などで順番や成功可否が変わる場合があります。</p><h4>1. メガガルーラからの与ダメージ</h4><table class="calc-table"><tr><th>技</th><th>相性</th><th>通常時（親子愛2発合計）</th><th>確定数</th><th>グロパン後A+2</th></tr>${dmgRows}</table><h4>2. 相手の登録技からの被ダメージ</h4><table class="calc-table"><tr><th>相手の技</th><th>技データ</th><th>ダメージ（HP181比）</th><th>判定</th></tr>${rows}</table><small>簡易計算：提示された第6世代技データを使用。威力変動技・反射技などは個別計算が必要なため未計算。相手の特性・急所・天候・壁・能力ランク・技の追加効果、HP満タン条件の実際のHP状態などは未反映。STABとタイプ相性、該当するこだわりアイテム・いのちのたまは反映。グロウパンチを1回使用した後の次ターンA+2は攻撃2倍として計算。ふいうちは第6世代威力80・あく物理・優先度+1として、かみくだくと同じ威力・相性・火力で計算（相手が攻撃技を選択している場合に成功）。</small></div>`;
+ return `<div class="calc-detail"><h3>戦闘計算（Lv.50 / 個体値31想定）</h3><p>相手実数値：HP ${hp} / A ${atk} / B ${def} / C ${spa} / D ${spd} / S ${spe}</p><section class="speed-panel"><div class="speed-panel-title"><span>⚡ 素早さ比較</span><span class="speed-opponent">${esc(r.name)}：S ${spe}</span></div><div class="speed-grid"><div class="speed-step ${firstSpeedClass}"><div class="speed-step-label">初ターン</div><div class="speed-step-sub">メガシンカしたターン／メガ前 S156</div><div class="speed-result">${speedOrderFirst}</div></div><div class="speed-step ${afterSpeedClass}"><div class="speed-step-label">2ターン目以降</div><div class="speed-step-sub">メガ後 S167</div><div class="speed-result">${speedOrderAfter}</div></div></div><p class="speed-note">※ 第6世代はメガシンカしたターンのみ、メガ前の素早さで行動順を判定。</p></section><p>先制技判定：ふいうちは優先度+1。相手の素早さに関係なく通常優先度の技より先に行動。ただし、相手の先制技・行動不能条件などで順番や成功可否が変わる場合があります。</p><h4>1. メガガルーラからの与ダメージ</h4><table class="calc-table"><tr><th>技</th><th>相性</th><th>通常時（親子愛2発合計）</th><th>確定数</th><th>グロパン後A+2</th></tr>${dmgRows}</table><h4>2. 相手の登録技からの被ダメージ</h4><table class="calc-table"><tr><th>相手の技</th><th>技データ</th><th>ダメージ（HP181比）</th><th>判定</th></tr>${rows}</table><small>簡易計算：提示された第6世代技データを使用。威力変動技・反射技などは個別計算が必要なため未計算。相手の特性・急所・天候・壁・能力ランク・技の追加効果、HP満タン条件の実際のHP状態などは未反映。STABとタイプ相性、該当するこだわりアイテム・いのちのたまは反映。グロウパンチを1回使用した後の次ターンA+2は攻撃2倍として計算。ふいうちは第6世代威力80・あく物理・優先度+1として、かみくだくと同じ威力・相性・火力で計算（相手が攻撃技を選択している場合に成功）。</small></div>`;
 }
 
 function render(){
