@@ -701,10 +701,10 @@ function calcStatLine(r){
    const total=damageAfterDefenderItem(50,power,177,def,stab,mult,t,r.item,hp,true,secondAtk);
    const boostedAtk=177*2;
    const totalBoost=damageAfterDefenderItem(50,power,Math.floor(boostedAtk),def,stab,mult,t,r.item,hp,true,Math.floor(boostedAtk*1.5));
-   const pct=x=>\`\${(x/hp*100).toFixed(1)}%\`;
+   const pct=x=>`${(x/hp*100).toFixed(1)}%`;
    const ko=x=>x[0]>=hp?"確定1発":x[1]>=hp?"乱数1発":x[0]*2>=hp?"確定2発以上":"確定3発以上";
    const itemNote=r.item==="オボンのみ"?"（1発目後のオボン回復込み）":(["ホズのみ","オッカのみ","イトケのみ","ソクノのみ","リンドのみ","ヤチェのみ","ヨプのみ","ビアーのみ","シュカのみ","バコウのみ","ウタンのみ","タンガのみ","ヨロギのみ","カシブのみ","ハバンのみ","ナモのみ","リリバのみ","ロゼルのみ"].includes(r.item)?"（1発目のみ半減きのみ適用）":"");
-   return \`<tr><td>\${m}\${priority?"（先制+1）":""}</td><td>\${mult}倍</td><td>\${total[0]}–\${total[1]} (\${pct(total[0])}–\${pct(total[1])}) \${itemNote}</td><td>\${ko(total)}</td><td>\${totalBoost[0]}–\${totalBoost[1]}</td></tr>\`;
+   return `<tr><td>${m}${priority?"（先制+1）":""}</td><td>${mult}倍</td><td>${total[0]}–${total[1]} (${pct(total[0])}–${pct(total[1])}) ${itemNote}</td><td>${ko(total)}</td><td>${totalBoost[0]}–${totalBoost[1]}</td></tr>`;
  }).join(""); const rows=r.moves.map(m=>{
    const mv=gen6Moves[m];
    if(!mv) return `<tr><td>${esc(m)}</td><td colspan="3">変化技</td></tr>`;
