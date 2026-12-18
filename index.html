@@ -616,8 +616,8 @@ function calcStatLine(r){
  const spa=rstat(spAB,31,ev[3],50,n[2]);
  const spd=rstat(spDB,31,ev[4],50,n[3]);
  const spe=rstat(sB,31,ev[5],50,n[4]);
- const speedOrderFirst=spe>156?"相手が先制（通常優先度）":spe<156?"メガガルーラが先制（通常優先度）":"同速（通常優先度）";
- const speedOrderAfter=spe>167?"相手が先制（通常優先度）":spe<167?"メガガルーラが先制（通常優先度）":"同速（通常優先度）";
+ const speedOrderFirst=spe>156?`${r.name}が先制`:spe<156?"メガガルーラが先制":"同速（素早さ同値）";
+ const speedOrderAfter=spe>167?`${r.name}が先制`:spe<167?"メガガルーラが先制":"同速（素早さ同値）";
  const ownTypes=dex.types;
  const ownMoves=[["おんがえし","ノーマル",102,true,false],["グロウパンチ","かくとう",40,false,false],["じしん","じめん",100,false,false],["かみくだく","あく",80,false,false],["ふいうち","あく",80,false,true]];
  const dmgRows=ownMoves.map(([m,t,power,stab,priority])=>{
@@ -654,7 +654,7 @@ function calcStatLine(r){
    const cond=(m==="ふんか"||m==="しおふき")?"（HP満タン時威力）":"";
    return `<tr><td>${esc(m)}</td><td>${cat} ${typ} 威力${power}${stab>1?" STAB": ""}${cond}</td><td>${lo}–${hi} (${(lo/181*100).toFixed(1)}–${(hi/181*100).toFixed(1)}%)</td><td>${lo>=181?"耐えない":hi>=181?"乱数で耐えない可能性":"耐える"}</td></tr>`;
  }).join("");
- return `<div class="calc-detail"><h3>戦闘計算（Lv.50 / 個体値31想定）</h3><p>相手実数値：HP ${hp} / A ${atk} / B ${def} / C ${spa} / D ${spd} / S ${spe}</p><p>素早さ比較（第6世代メガシンカ）：メガシンカしたターンはメガ前S156で判定 → ${speedOrderFirst}。次のターン以降はメガ後S167で判定 → ${speedOrderAfter}。</p><p>先制技判定：ふいうちは優先度+1。相手の素早さに関係なく通常優先度の技より先に行動。ただし、相手の先制技・行動不能条件などで順番や成功可否が変わる場合があります。</p><h4>1. メガガルーラからの与ダメージ</h4><table class="calc-table"><tr><th>技</th><th>相性</th><th>通常時（親子愛2発合計）</th><th>確定数</th><th>グロパン後A+2</th></tr>${dmgRows}</table><h4>2. 相手の登録技からの被ダメージ</h4><table class="calc-table"><tr><th>相手の技</th><th>技データ</th><th>ダメージ（HP181比）</th><th>判定</th></tr>${rows}</table><small>簡易計算：提示された第6世代技データを使用。威力変動技・反射技などは個別計算が必要なため未計算。相手の特性・急所・天候・壁・能力ランク・技の追加効果、HP満タン条件の実際のHP状態などは未反映。STABとタイプ相性、該当するこだわりアイテム・いのちのたまは反映。グロウパンチを1回使用した後の次ターンA+2は攻撃2倍として計算。ふいうちは第6世代威力80・あく物理・優先度+1として、かみくだくと同じ威力・相性・火力で計算（相手が攻撃技を選択している場合に成功）。</small></div>`;
+ return `<div class="calc-detail"><h3>戦闘計算（Lv.50 / 個体値31想定）</h3><p>相手実数値：HP ${hp} / A ${atk} / B ${def} / C ${spa} / D ${spd} / S ${spe}</p><h4>素早さ判定（メガガルーラ）</h4><p>初ターン（メガシンカしたターン・S156）：${speedOrderFirst}。</p><p>次ターン以降（メガ後・S167）：${speedOrderAfter}。</p><p>先制技判定：ふいうちは優先度+1。相手の素早さに関係なく通常優先度の技より先に行動。ただし、相手の先制技・行動不能条件などで順番や成功可否が変わる場合があります。</p><h4>1. メガガルーラからの与ダメージ</h4><table class="calc-table"><tr><th>技</th><th>相性</th><th>通常時（親子愛2発合計）</th><th>確定数</th><th>グロパン後A+2</th></tr>${dmgRows}</table><h4>2. 相手の登録技からの被ダメージ</h4><table class="calc-table"><tr><th>相手の技</th><th>技データ</th><th>ダメージ（HP181比）</th><th>判定</th></tr>${rows}</table><small>簡易計算：提示された第6世代技データを使用。威力変動技・反射技などは個別計算が必要なため未計算。相手の特性・急所・天候・壁・能力ランク・技の追加効果、HP満タン条件の実際のHP状態などは未反映。STABとタイプ相性、該当するこだわりアイテム・いのちのたまは反映。グロウパンチを1回使用した後の次ターンA+2は攻撃2倍として計算。ふいうちは第6世代威力80・あく物理・優先度+1として、かみくだくと同じ威力・相性・火力で計算（相手が攻撃技を選択している場合に成功）。</small></div>`;
 }
 
 function render(){
