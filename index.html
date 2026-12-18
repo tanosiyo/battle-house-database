@@ -484,7 +484,7 @@ function aggregateAdvice(group){
   const matchupLine = best.length
     ? `技相性：${best.map(x=>`${x.move} ${x.mult}倍`).join("／")}`
     : `技相性：タイプデータ未登録`;
-  return `<section class="advice aggregate ${color}"><div class="aggregate-top"><span class="aggregate-label">全${group.length}型の総合判定</span><span class="aggregate-sub">メガガルーラ固定技で評価</span></div><h2>${headline}</h2><p><b>判定理由</b>${detail}</p><p><b>技相性</b>${matchupLine}</p>${switchNote?`<p><b>交代候補</b>${switchNote}</p>`:""}<small>使用技：おんがえし／グロウパンチ／じしん／かみくだく／ふいうち。第6世代の親子愛は2発目を1/2として考慮。ただし、ここでは大まかなタイプ相性と相手の登録技による目安で、実ダメージや突破保証は計算していません。</small></section>`;
+  return `<section class="advice aggregate ${color}"><div class="aggregate-top"><span class="aggregate-label">全${group.length}型の総合判定</span><span class="aggregate-sub">メガガルーラ固定技で評価</span></div><h2>${headline}</h2><p><b>判定理由</b>${detail}</p><p><b>技相性</b>${matchupLine}</p>${switchNote?`<p><b>交代候補</b>${switchNote}</p>`:""}<small>使用技：おんがえし／グロウパンチ／じしん／かみくだく／ふいうち。第6世代のおやこあいは親・子で独立した乱数を抽選し、子の最終ダメージに0.5倍を適用。グロウパンチは親の後に攻撃ランク+1となり、子はA+1で計算。半減きのみは親の1発目のみ、オボンのみは親の1発目後に発動判定。ただし、ここでは大まかなタイプ相性と相手の登録技による目安で、実ダメージや突破保証は計算していません。</small></section>`;
 }
 
 const gen6Moves = {
@@ -656,38 +656,23 @@ function damageRolls(level,power,atk,def,stab,mult,parentChild=false){
  if(parentChild) rolls=rolls.map(d=>roundGen6(d*.5));
  return [Math.min(...rolls),Math.max(...rolls)];
 }
-function damageAfterDefenderItem(level,power,atk,def,stab,mult,moveType,item,maxHp,parentChild=false){
+function damageAfterDefenderItem(level,power,atk,def,stab,mult,moveType,item,maxHp,parentChild=false,secondAtk=atk){
  const berryByType={"ノーマル":"ホズのみ","ほのお":"オッカのみ","みず":"イトケのみ","でんき":"ソクノのみ","くさ":"リンドのみ","こおり":"ヤチェのみ","かくとう":"ヨプのみ","どく":"ビアーのみ","じめん":"シュカのみ","ひこう":"バコウのみ","エスパー":"ウタンのみ","むし":"タンガのみ","いわ":"ヨロギのみ","ゴースト":"カシブのみ","ドラゴン":"ハバンのみ","あく":"ナモのみ","はがね":"リリバのみ","フェアリー":"ロゼルのみ"};
- const berry=berryByType[moveType]===item && mult>1 || item==="ホズのみ" && moveType==="ノーマル" && mult>=1;
- const full=damageRolls(level,power,atk,def,stab,mult,false);
- const second=parentChild?damageRolls(level,power,atk,def,stab,mult,true):[0,0];
+ const berry=(berryByType[moveType]===item && mult>1)||(item==="ホズのみ"&&moveType==="ノーマル"&&mult>=1);
+ const hit=(attack,random)=>{
+   let d=Math.floor(Math.floor(22*power*attack/def)/50)+2;
+   d=Math.floor(d*random/100);
+   if(stab)d=roundGen6(d*1.5);
+   return Math.floor(d*mult);
+ };
  const results=[];
- for(let a=85;a<=100;a++) for(let b=85;b<= (parentChild?100:85);b++){
-   let hit1=Math.floor((Math.floor(Math.floor(22*power*atk/def)/50)+2)*a/100);
-   if(stab)hit1=roundGen6(hit1*1.5);
-   hit1=Math.floor(hit1*mult);
-   let hit2=0;
-   if(parentChild){
-     hit2=Math.floor((Math.floor(Math.floor(22*power*atk/def)/50)+2)*b/100);
-     if(stab)hit2=roundGen6(hit2*1.5);
-     hit2=Math.floor(hit2*mult);
-     hit2=roundGen6(hit2*.5);
-   }
-   let hpLeft=maxHp, consumed=false;
-   if(berry && !consumed && hit1>0){hit1=Math.max(1,roundGen6(hit1*.5));consumed=true;}
-   hpLeft=Math.max(0,hpLeft-hit1);
-   if(item==="オボンのみ" && hpLeft>0 && hpLeft<=Math.floor(maxHp/2)){
-     hpLeft=Math.min(maxHp,hpLeft+Math.max(1,Math.floor(maxHp/4)));
-     consumed=true;
-   }
-   if(parentChild){
-     if(berry && !consumed && hit2>0){hit2=Math.max(1,roundGen6(hit2*.5));consumed=true;}
-     hpLeft=Math.max(0,hpLeft-hit2);
-     if(item==="オボンのみ" && !consumed && hpLeft>0 && hpLeft<=Math.floor(maxHp/2)){
-       hpLeft=Math.min(maxHp,hpLeft+Math.max(1,Math.floor(maxHp/4)));
-       consumed=true;
-     }
-   }
+ for(let a=85;a<=100;a++) for(let b=85;b<=(parentChild?100:85);b++){
+   let hpLeft=maxHp;
+   let first=hit(atk,a);
+   if(berry&&first>0)first=Math.max(1,roundGen6(first*.5));
+   hpLeft=Math.max(0,hpLeft-first);
+   if(item==="オボンのみ"&&hpLeft>0&&hpLeft<=Math.floor(maxHp/2))hpLeft=Math.min(maxHp,hpLeft+Math.max(1,Math.floor(maxHp/4)));
+   if(parentChild){const second=roundGen6(hit(secondAtk,b)*.5);hpLeft=Math.max(0,hpLeft-second);}
    results.push(maxHp-hpLeft);
  }
  return [Math.min(...results),Math.max(...results)];
@@ -712,15 +697,15 @@ function calcStatLine(r){
  const ownMoves=[["おんがえし","ノーマル",102,true,false],["グロウパンチ","かくとう",40,false,false],["じしん","じめん",100,false,false],["かみくだく","あく",80,false,false],["ふいうち","あく",80,false,true]];
  const dmgRows=ownMoves.map(([m,t,power,stab,priority])=>{
    const mult=typeMult(t,ownTypes);
-   const total=damageAfterDefenderItem(50,power,177,def,stab,mult,t,r.item,hp,true);
+   const secondAtk=m==="グロウパンチ"?Math.floor(177*1.5):177;
+   const total=damageAfterDefenderItem(50,power,177,def,stab,mult,t,r.item,hp,true,secondAtk);
    const boostedAtk=177*2;
-   const totalBoost=damageAfterDefenderItem(50,power,Math.floor(boostedAtk),def,stab,mult,t,r.item,hp,true);
-   const pct=x=>`${(x/hp*100).toFixed(1)}%`;
+   const totalBoost=damageAfterDefenderItem(50,power,Math.floor(boostedAtk),def,stab,mult,t,r.item,hp,true,Math.floor(boostedAtk*1.5));
+   const pct=x=>\`\${(x/hp*100).toFixed(1)}%\`;
    const ko=x=>x[0]>=hp?"確定1発":x[1]>=hp?"乱数1発":x[0]*2>=hp?"確定2発以上":"確定3発以上";
-   const itemNote=r.item==="オボンのみ"?"（オボン回復込み）":(["ホズのみ","オッカのみ","イトケのみ","ソクノのみ","リンドのみ","ヤチェのみ","ヨプのみ","ビアーのみ","シュカのみ","バコウのみ","ウタンのみ","タンガのみ","ヨロギのみ","カシブのみ","ハバンのみ","ナモのみ","リリバのみ","ロゼルのみ"].includes(r.item)?"（半減きのみ込み）":"");
-   return `<tr><td>${m}${priority?"（先制+1）":""}</td><td>${mult}倍</td><td>${total[0]}–${total[1]} (${pct(total[0])}–${pct(total[1])}) ${itemNote}</td><td>${ko(total)}</td><td>${totalBoost[0]}–${totalBoost[1]}</td></tr>`;
- }).join("");
- const rows=r.moves.map(m=>{
+   const itemNote=r.item==="オボンのみ"?"（1発目後のオボン回復込み）":(["ホズのみ","オッカのみ","イトケのみ","ソクノのみ","リンドのみ","ヤチェのみ","ヨプのみ","ビアーのみ","シュカのみ","バコウのみ","ウタンのみ","タンガのみ","ヨロギのみ","カシブのみ","ハバンのみ","ナモのみ","リリバのみ","ロゼルのみ"].includes(r.item)?"（1発目のみ半減きのみ適用）":"");
+   return \`<tr><td>\${m}\${priority?"（先制+1）":""}</td><td>\${mult}倍</td><td>\${total[0]}–\${total[1]} (\${pct(total[0])}–\${pct(total[1])}) \${itemNote}</td><td>\${ko(total)}</td><td>\${totalBoost[0]}–\${totalBoost[1]}</td></tr>\`;
+ }).join(""); const rows=r.moves.map(m=>{
    const mv=gen6Moves[m];
    if(!mv) return `<tr><td>${esc(m)}</td><td colspan="3">変化技</td></tr>`;
    const [typ,power,cat]=mv;
