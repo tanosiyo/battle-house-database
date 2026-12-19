@@ -313,6 +313,7 @@ footer{
 <body>
 <main>
   <h1>バトルハウス型一覧さん</h1>
+  <section class="searchbox" style="margin:0 0 16px"><label for="battleMode">使用するポケモンを選択</label><select id="battleMode" style="width:100%;background:#0f1724;color:var(--text);padding:12px;border-radius:10px"><option value="kangaskhan">メガガルーラ</option><option value="garchomp">いのちのたまガブリアス</option></select><p class="hint" id="battleModeNote">メガガルーラで計算します。</p></section>
   <p class="sub">ポケモン名を入力すると、登録されている型・技・努力値を表示します。</p>
   <section class="searchbox">
     <label for="query">ポケモンの名前</label>
@@ -348,6 +349,9 @@ uniqueNames.forEach(name => {
   datalist.appendChild(option);
 });
 const input = document.getElementById("query");
+let battleMode = "kangaskhan";
+const battleModeSelect = document.getElementById("battleMode");
+battleModeSelect.addEventListener("change",()=>{battleMode=battleModeSelect.value;document.getElementById("battleModeNote").textContent=battleMode==="garchomp"?"いのちのたまガブリアス（Lv.50・ようき・A252/S252）を選択中。":"メガガルーラを選択中。";if(input.value.trim())render();});
 const results = document.getElementById("results");
 const summary = document.getElementById("summary");
 summary.textContent = `${records.length}件の型データ / ${uniqueNames.length}種類のポケモンを収録`;
