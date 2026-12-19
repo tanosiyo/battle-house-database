@@ -313,7 +313,6 @@ footer{
 <body>
 <main>
   <h1>バトルハウス型一覧さん</h1>
-  <section class="searchbox" style="margin:0 0 16px"><label for="battleMode">使用するポケモンを選択</label><select id="battleMode" style="width:100%;background:#0f1724;color:var(--text);padding:12px;border-radius:10px"><option value="kangaskhan">メガガルーラ</option><option value="garchomp">いのちのたまガブリアス</option></select><p class="hint" id="battleModeNote">メガガルーラで計算します。</p></section>
   <p class="sub">ポケモン名を入力すると、登録されている型・技・努力値を表示します。</p>
   <section class="searchbox">
     <label for="query">ポケモンの名前</label>
@@ -350,8 +349,6 @@ uniqueNames.forEach(name => {
 });
 const input = document.getElementById("query");
 let battleMode = "kangaskhan";
-const battleModeSelect = document.getElementById("battleMode");
-battleModeSelect.addEventListener("change",()=>{battleMode=battleModeSelect.value;document.getElementById("battleModeNote").textContent=battleMode==="garchomp"?"いのちのたまガブリアス（Lv.50・ようき・A252/S252）を選択中。":"メガガルーラを選択中。";if(input.value.trim())render();});
 const results = document.getElementById("results");
 const summary = document.getElementById("summary");
 summary.textContent = `${records.length}件の型データ / ${uniqueNames.length}種類のポケモンを収録`;
@@ -689,17 +686,14 @@ function calcStatLine(r){
  const [hpB,aB,bB,spAB,spDB,sB]=dex.base;
  const hp=hpstat(hpB,31,ev[0],50), atk=rstat(aB,31,ev[1],50,n[0]), def=rstat(bB,31,ev[2],50,n[1]);
  const spa=rstat(spAB,31,ev[3],50,n[2]), spd=rstat(spDB,31,ev[4],50,n[3]), spe=rstat(sB,31,ev[5],50,n[4]);
- const garchompMode=battleMode==="garchomp";
- const player=garchompMode
-  ? {name:"いのちのたまガブリアス",hp:184,atk:182,def:115,spa:90,spd:105,spe:169,types:["ドラゴン","じめん"],moves:[["じしん","じめん",100,true],["げきりん","ドラゴン",120,true],["ほのおのキバ","ほのお",65,false],["いわなだれ","いわ",75,false]]}
-  : {name:"メガガルーラ",hp:181,atk:177,def:120,spa:100,spd:120,spe:167,types:["ノーマル"],moves:[["おんがえし","ノーマル",102,true],["グロウパンチ","かくとう",40,false],["じしん","じめん",100,false],["かみくだく","あく",80,false],["ふいうち","あく",80,false]]};
+ const player={name:"メガガルーラ",hp:181,atk:177,def:120,spa:100,spd:120,spe:167,types:["ノーマル"],moves:[["おんがえし","ノーマル",102,true],["グロウパンチ","かくとう",40,false],["じしん","じめん",100,false],["かみくだく","あく",80,false],["ふいうち","あく",80,false]]};
  const speedItem=r.item||"";
  const effectiveSpe=speedItem==="こだわりスカーフ"?Math.floor(spe*1.5):(["くろいてっきゅう","きょうせいギプス","パワーウエイト","パワーリスト","パワーベルト","パワーレンズ","パワーバンド","パワーアンクル"].includes(speedItem)?Math.floor(spe/2):spe);
  const speedOrder=effectiveSpe>player.spe?r.name+"が先制":effectiveSpe<player.spe?player.name+"が先制":"同速（素早さ同値）";
  const speedClass=effectiveSpe===player.spe?"speed-tie":effectiveSpe<player.spe?"kang-first":"opponent-first";
  const dmgRows=player.moves.map(([m,t,power,stab])=>{
   const mult=typeMult(t,dex.types), base=Math.floor(Math.floor(22*power*player.atk/def)/50)+2;
-  const rolls=Array.from({length:16},(_,i)=>{let d=Math.floor(base*(85+i)/100);if(stab)d=roundGen6(d*1.5);d=Math.floor(d*mult);if(garchompMode)d=Math.floor(d*1.3);return d;});
+  const rolls=Array.from({length:16},(_,i)=>{let d=Math.floor(base*(85+i)/100);if(stab)d=roundGen6(d*1.5);d=Math.floor(d*mult);return d;});
   const lo=Math.min(...rolls),hi=Math.max(...rolls),pct=x=>(x/hp*100).toFixed(1)+"%";
   const ko=lo>=hp?"確定1発":hi>=hp?"乱数1発":lo*2>=hp?"確定2発以上":"確定3発以上";
   return "<tr><td>"+m+"</td><td>"+mult+"倍"+(stab?"・タイプ一致":"")+"</td><td>"+lo+"–"+hi+"（"+pct(lo)+"–"+pct(hi)+"）</td><td>"+ko+"</td></tr>";
@@ -716,7 +710,7 @@ function calcStatLine(r){
   const lo=Math.min(...rolls),hi=Math.max(...rolls),pct=x=>(x/player.hp*100).toFixed(1)+"%";
   return "<tr><td>"+esc(m)+"</td><td>"+cat+" "+typ+" 威力"+power+(stab?"・タイプ一致":"")+"</td><td>"+lo+"–"+hi+"（"+pct(lo)+"–"+pct(hi)+"）</td><td>"+(lo>=player.hp?"耐えない":hi>=player.hp?"乱数で耐えない可能性":"耐える")+"</td></tr>";
  }).join("");
- const notes=garchompMode?"ガブリアスはようき・A252/S252、A182/S169。いのちのたま補正1.3倍を各攻撃に適用。反動は最大HP184の10%で18ダメージ（端数切り捨て）。特性さめはだの接触時ダメージは表に含みません。":"メガガルーラはA177・S167として計算。";
+ const notes="メガガルーラはA177・S167として計算。";
  return "<div class='calc-detail'><h3>戦闘計算（Lv.50 / 第6世代・個体値31想定）</h3><p><b>使用側：</b>"+player.name+"　HP "+player.hp+" / A "+player.atk+" / B "+player.def+" / C "+player.spa+" / D "+player.spd+" / S "+player.spe+"</p><p><b>相手実数値：</b>HP "+hp+" / A "+atk+" / B "+def+" / C "+spa+" / D "+spd+" / S "+spe+"</p><section class='speed-panel'><div class='speed-panel-title'><span>⚡ 素早さ比較</span><span class='speed-opponent'>"+esc(r.name)+"：S "+spe+(effectiveSpe!==spe?" → "+effectiveSpe+"（"+speedItem+"適用後）":"")+"</span></div><div class='speed-step "+speedClass+"'><div class='speed-step-label'>行動順</div><div class='speed-result'>"+speedOrder+"</div><div class='speed-step-sub'>使用側 S"+player.spe+" と相手の補正後S"+effectiveSpe+"を比較</div></div></section><h4>1. "+player.name+"からの与ダメージ</h4><table class='calc-table'><tr><th>技</th><th>相性</th><th>ダメージ（相手HP "+hp+" 比）</th><th>確定数</th></tr>"+dmgRows+"</table><h4>2. 相手の登録技からの被ダメージ</h4><table class='calc-table'><tr><th>相手の技</th><th>技データ</th><th>ダメージ（"+player.name+" HP "+player.hp+" 比）</th><th>判定</th></tr>"+rows+"</table><small>"+notes+" 乱数は16段階（85～100）。相手の特性、急所、天候、壁、能力ランク、追加効果などは未反映。威力変動技は個別計算が必要なため未計算。</small></div>";
 }
 function render(){
