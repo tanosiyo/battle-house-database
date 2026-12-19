@@ -689,8 +689,11 @@ function calcStatLine(r){
  const player={name:"メガガルーラ",hp:181,atk:177,def:120,spa:100,spd:120,spe:167,types:["ノーマル"],moves:[["おんがえし","ノーマル",102,true],["グロウパンチ","かくとう",40,false],["じしん","じめん",100,false],["かみくだく","あく",80,false],["ふいうち","あく",80,false]]};
  const speedItem=r.item||"";
  const effectiveSpe=speedItem==="こだわりスカーフ"?Math.floor(spe*1.5):(["くろいてっきゅう","きょうせいギプス","パワーウエイト","パワーリスト","パワーベルト","パワーレンズ","パワーバンド","パワーアンクル"].includes(speedItem)?Math.floor(spe/2):spe);
- const speedOrder=effectiveSpe>player.spe?r.name+"が先制":effectiveSpe<player.spe?player.name+"が先制":"同速（素早さ同値）";
- const speedClass=effectiveSpe===player.spe?"speed-tie":effectiveSpe<player.spe?"kang-first":"opponent-first";
+ const preMegaSpe=156;
+ const firstTurnOrder=effectiveSpe>preMegaSpe?r.name+"が先制":effectiveSpe<preMegaSpe?"メガガルーラが先制":"同速（素早さ同値）";
+ const laterOrder=effectiveSpe>player.spe?r.name+"が先制":effectiveSpe<player.spe?"メガガルーラが先制":"同速（素早さ同値）";
+ const firstTurnClass=effectiveSpe===preMegaSpe?"speed-tie":effectiveSpe<preMegaSpe?"kang-first":"opponent-first";
+ const laterClass=effectiveSpe===player.spe?"speed-tie":effectiveSpe<player.spe?"kang-first":"opponent-first";
  const dmgRows=player.moves.map(([m,t,power,stab])=>{
   const mult=typeMult(t,dex.types), base=Math.floor(Math.floor(22*power*player.atk/def)/50)+2;
   const rolls=Array.from({length:16},(_,i)=>{let d=Math.floor(base*(85+i)/100);if(stab)d=roundGen6(d*1.5);d=Math.floor(d*mult);return d;});
@@ -711,7 +714,7 @@ function calcStatLine(r){
   return "<tr><td>"+esc(m)+"</td><td>"+cat+" "+typ+" 威力"+power+(stab?"・タイプ一致":"")+"</td><td>"+lo+"–"+hi+"（"+pct(lo)+"–"+pct(hi)+"）</td><td>"+(lo>=player.hp?"耐えない":hi>=player.hp?"乱数で耐えない可能性":"耐える")+"</td></tr>";
  }).join("");
  const notes="メガガルーラはA177・S167として計算。";
- return "<div class='calc-detail'><h3>戦闘計算（Lv.50 / 第6世代・個体値31想定）</h3><p><b>使用側：</b>"+player.name+"　HP "+player.hp+" / A "+player.atk+" / B "+player.def+" / C "+player.spa+" / D "+player.spd+" / S "+player.spe+"</p><p><b>相手実数値：</b>HP "+hp+" / A "+atk+" / B "+def+" / C "+spa+" / D "+spd+" / S "+spe+"</p><section class='speed-panel'><div class='speed-panel-title'><span>⚡ 素早さ比較</span><span class='speed-opponent'>"+esc(r.name)+"：S "+spe+(effectiveSpe!==spe?" → "+effectiveSpe+"（"+speedItem+"適用後）":"")+"</span></div><div class='speed-step "+speedClass+"'><div class='speed-step-label'>行動順</div><div class='speed-result'>"+speedOrder+"</div><div class='speed-step-sub'>使用側 S"+player.spe+" と相手の補正後S"+effectiveSpe+"を比較</div></div></section><h4>1. "+player.name+"からの与ダメージ</h4><table class='calc-table'><tr><th>技</th><th>相性</th><th>ダメージ（相手HP "+hp+" 比）</th><th>確定数</th></tr>"+dmgRows+"</table><h4>2. 相手の登録技からの被ダメージ</h4><table class='calc-table'><tr><th>相手の技</th><th>技データ</th><th>ダメージ（"+player.name+" HP "+player.hp+" 比）</th><th>判定</th></tr>"+rows+"</table><small>"+notes+" 乱数は16段階（85～100）。相手の特性、急所、天候、壁、能力ランク、追加効果などは未反映。威力変動技は個別計算が必要なため未計算。</small></div>";
+ return "<div class='calc-detail'><h3>戦闘計算（Lv.50 / 第6世代・個体値31想定）</h3><p><b>使用側：</b>"+player.name+"　HP "+player.hp+" / A "+player.atk+" / B "+player.def+" / C "+player.spa+" / D "+player.spd+" / S "+player.spe+"</p><p><b>相手実数値：</b>HP "+hp+" / A "+atk+" / B "+def+" / C "+spa+" / D "+spd+" / S "+spe+"</p><section class='speed-panel'><div class='speed-panel-title'><span>⚡ 素早さ比較</span><span class='speed-opponent'>"+esc(r.name)+"：S "+spe+(effectiveSpe!==spe?" → "+effectiveSpe+"（"+speedItem+"適用後）":"")+"</span></div><div class='speed-step "+firstTurnClass+"'><div class='speed-step-label'>メガシンカしたターン</div><div class='speed-result'>"+firstTurnOrder+"</div><div class='speed-step-sub'>メガシンカ前のS156 と相手の補正後S"+effectiveSpe+"を比較</div></div><div class='speed-step "+laterClass+"'><div class='speed-step-label'>次のターン以降</div><div class='speed-result'>"+laterOrder+"</div><div class='speed-step-sub'>メガシンカ後のS167 と相手の補正後S"+effectiveSpe+"を比較</div></div></section><h4>1. "+player.name+"からの与ダメージ</h4><table class='calc-table'><tr><th>技</th><th>相性</th><th>ダメージ（相手HP "+hp+" 比）</th><th>確定数</th></tr>"+dmgRows+"</table><h4>2. 相手の登録技からの被ダメージ</h4><table class='calc-table'><tr><th>相手の技</th><th>技データ</th><th>ダメージ（"+player.name+" HP "+player.hp+" 比）</th><th>判定</th></tr>"+rows+"</table><small>"+notes+" 乱数は16段階（85～100）。相手の特性、急所、天候、壁、能力ランク、追加効果などは未反映。威力変動技は個別計算が必要なため未計算。</small></div>";
 }
 function render(){
   const q = normalizeName(input.value.trim());
