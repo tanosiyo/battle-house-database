@@ -695,12 +695,13 @@ function calcStatLine(r){
  const firstTurnClass=effectiveSpe===preMegaSpe?"speed-tie":effectiveSpe<preMegaSpe?"kang-first":"opponent-first";
  const laterClass=effectiveSpe===player.spe?"speed-tie":effectiveSpe<player.spe?"kang-first":"opponent-first";
  const berryByType={"ノーマル":"ホズのみ","ほのお":"オッカのみ","みず":"イトケのみ","でんき":"ソクノのみ","くさ":"リンドのみ","こおり":"ヤチェのみ","かくとう":"ヨプのみ","どく":"ビアーのみ","じめん":"シュカのみ","ひこう":"バコウのみ","エスパー":"ウタンのみ","むし":"タンガのみ","いわ":"ヨロギのみ","ゴースト":"カシブのみ","ドラゴン":"ハバンのみ","あく":"ナモのみ","はがね":"リリバのみ","フェアリー":"ロゼルのみ"};
- const roundHalf=x=>Math.max(1,Math.floor(x+0.5));
+ const roundHalf=x=>Math.max(1,Math.ceil(x-0.5));
  const calcHit=(base,roll,stab,mult,crit=false)=>{let d=base;if(crit)d=Math.floor(d*1.5);d=Math.floor(d*roll/100);if(stab)d=roundGen6(d*1.5);d=Math.floor(d*mult);return d;};
  const dmgRows=player.moves.map(([m,t,power,stab])=>{
   const mult=typeMult(t,dex.types),base=Math.floor(Math.floor(22*power*player.atk/def)/50)+2;
   const first=Array.from({length:16},(_,i)=>calcHit(base,85+i,stab,mult));
-  const second=Array.from({length:16},(_,i)=>roundHalf(calcHit(base,85+i,stab,mult)*0.5));
+  const secondBase=m==="グロウパンチ"?Math.floor(Math.floor(22*power*Math.floor(player.atk*1.5)/def)/50)+2:base;
+  const second=Array.from({length:16},(_,i)=>roundHalf(calcHit(secondBase,85+i,stab,mult)*0.5));
   const total=[];for(const x of first)for(const y of second)total.push(x+y);
   const berry=berryByType[t],berryActive=berry&&r.item===berry&&(mult>1||(t==="ノーマル"&&mult>=1));
   const berryFirst=berryActive?first.map(x=>roundHalf(x*0.5)):first;
