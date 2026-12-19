@@ -683,86 +683,42 @@ function damageAfterDefenderItem(level,power,atk,def,stab,mult,moveType,item,max
 }
 function calcStatLine(r){
  const dex=battleDex[r.name];
- if(!dex) return `<p><b>計算データ：</b>このポケモンの種族値・タイプデータが未登録のため、計算対象外。対応データを追加すれば計算できる。</p>`;
+ if(!dex) return "<p><b>計算データ：</b>このポケモンの種族値・タイプデータが未登録のため、計算対象外。</p>";
  const ev=r.evs.map(x=>x==="-"?0:Math.max(0,Math.min(252,Number(x)||0)));
  const n=natureMul[r.nature]||[1,1,1,1,1];
  const [hpB,aB,bB,spAB,spDB,sB]=dex.base;
- const hp=hpstat(hpB,31,ev[0],50);
- const atk=rstat(aB,31,ev[1],50,n[0]);
- const def=rstat(bB,31,ev[2],50,n[1]);
- const spa=rstat(spAB,31,ev[3],50,n[2]);
- const spd=rstat(spDB,31,ev[4],50,n[3]);
- const spe=rstat(sB,31,ev[5],50,n[4]);
- // 第6世代の素早さ補正アイテムを反映
+ const hp=hpstat(hpB,31,ev[0],50), atk=rstat(aB,31,ev[1],50,n[0]), def=rstat(bB,31,ev[2],50,n[1]);
+ const spa=rstat(spAB,31,ev[3],50,n[2]), spd=rstat(spDB,31,ev[4],50,n[3]), spe=rstat(sB,31,ev[5],50,n[4]);
+ const garchompMode=battleMode==="garchomp";
+ const player=garchompMode
+  ? {name:"いのちのたまガブリアス",hp:184,atk:182,def:115,spa:90,spd:105,spe:169,types:["ドラゴン","じめん"],moves:[["じしん","じめん",100,true],["げきりん","ドラゴン",120,true],["ほのおのキバ","ほのお",65,false],["いわなだれ","いわ",75,false]]}
+  : {name:"メガガルーラ",hp:181,atk:177,def:120,spa:100,spd:120,spe:167,types:["ノーマル"],moves:[["おんがえし","ノーマル",102,true],["グロウパンチ","かくとう",40,false],["じしん","じめん",100,false],["かみくだく","あく",80,false],["ふいうち","あく",80,false]]};
  const speedItem=r.item||"";
  const effectiveSpe=speedItem==="こだわりスカーフ"?Math.floor(spe*1.5):(["くろいてっきゅう","きょうせいギプス","パワーウエイト","パワーリスト","パワーベルト","パワーレンズ","パワーバンド","パワーアンクル"].includes(speedItem)?Math.floor(spe/2):spe);
- const speedItemNote=effectiveSpe!==spe?`（${speedItem}適用後）`:"";
- const speedOrderFirst=effectiveSpe>156?`${r.name}が先制`:effectiveSpe<156?"メガガルーラが先制":"同速（素早さ同値）";
- const speedOrderAfter=effectiveSpe>167?`${r.name}が先制`:effectiveSpe<167?"メガガルーラが先制":"同速（素早さ同値）";
- const firstSpeedClass=speedOrderFirst==="メガガルーラが先制"?"kang-first":speedOrderFirst==="同速（素早さ同値）"?"speed-tie":"opponent-first";
- const afterSpeedClass=speedOrderAfter==="メガガルーラが先制"?"kang-first":speedOrderAfter==="同速（素早さ同値）"?"speed-tie":"opponent-first";
- const ownTypes=dex.types;
- const ownMoves=[["おんがえし","ノーマル",102,true,false],["グロウパンチ","かくとう",40,false,false],["じしん","じめん",100,false,false],["かみくだく","あく",80,false,false],["ふいうち","あく",80,false,true]];
- const dmgRows=ownMoves.map(([m,t,power,stab,priority])=>{
-   const mult=typeMult(t,ownTypes);
-   const secondAtk=m==="グロウパンチ"?Math.floor(177*1.5):177;
-   const total=damageAfterDefenderItem(50,power,177,def,stab,mult,t,r.item,hp,true,secondAtk);
-   const boostedAtk=177*2;
-   const totalBoost=damageAfterDefenderItem(50,power,Math.floor(boostedAtk),def,stab,mult,t,r.item,hp,true,Math.floor(boostedAtk*1.5));
-   const pct=x=>`${(x/hp*100).toFixed(1)}%`;
-   const ko=x=>x[0]>=hp?"確定1発":x[1]>=hp?"乱数1発":x[0]*2>=hp?"確定2発以上":"確定3発以上";
-   const itemNote=r.item==="オボンのみ"?"（1発目後のオボン回復込み）":(["ホズのみ","オッカのみ","イトケのみ","ソクノのみ","リンドのみ","ヤチェのみ","ヨプのみ","ビアーのみ","シュカのみ","バコウのみ","ウタンのみ","タンガのみ","ヨロギのみ","カシブのみ","ハバンのみ","ナモのみ","リリバのみ","ロゼルのみ"].includes(r.item)?"（1発目のみ半減きのみ適用）":"");
-   return `<tr><td>${m}${priority?"（先制+1）":""}</td><td>${mult}倍</td><td>${total[0]}–${total[1]} (${pct(total[0])}–${pct(total[1])}) ${itemNote}</td><td>${ko(total)}</td><td>${totalBoost[0]}–${totalBoost[1]}</td></tr>`;
- }).join(""); const rows=r.moves.map(m=>{
-   const mv=gen6Moves[m];
-   if(!mv) return `<tr><td>${esc(m)}</td><td colspan="3">変化技</td></tr>`;
-   const [typ,power,cat]=mv;
-   if(power===null) return `<tr><td>${esc(m)}</td><td>${cat} ${typ}</td><td colspan="2">威力変動技（個別計算）</td></tr>`;
-   const offensive=cat==="物理"?atk:spa;
-   // サイコショックは相手の防御120で計算。通常の特殊技は特防120。
-   const defensive=cat==="物理" || m==="サイコショック" ? 120 : 120;
-   const mult=typeMult(typ,["ノーマル"]);
-   const stab=dex.types.includes(typ)?1.5:1;
-   // 第6世代の持ち物による火力補正
-   const typeBoostItems={
-     "ノーマル":["シルクのスカーフ","ノーマルジュエル"],
-     "ほのお":["もくたん"],
-     "みず":["しんぴのしずく"],
-     "でんき":["じしゃく"],
-     "くさ":["きせきのタネ"],
-     "こおり":["とけないこおり"],
-     "かくとう":["くろおび"],
-     "どく":["どくバリ"],
-     "じめん":["やわらかいすな"],
-     "ひこう":["するどいくちばし"],
-     "エスパー":["まがったスプーン"],
-     "むし":["ぎんのこな"],
-     "いわ":["かたいいし"],
-     "ゴースト":["のろいのおふだ"],
-     "ドラゴン":["りゅうのキバ"],
-     "あく":["くろいメガネ"],
-     "はがね":["メタルコート"],
-     "フェアリー":["せいれいプレート"]
-   };
-   const item=r.item||"";
-   let itemMul=1;
-   if(item==="こだわりハチマキ" && cat==="物理") itemMul=1.5;
-   else if(item==="こだわりメガネ" && cat==="特殊") itemMul=1.5;
-   else if(item==="いのちのたま") itemMul=1.3;
-   else if(item==="ちからのハチマキ" && cat==="物理") itemMul=1.1;
-   else if(item==="ものしりメガネ" && cat==="特殊") itemMul=1.1;
-   else if(item==="たつじんのおび" && mult>1) itemMul=1.2;
-   else if((typeBoostItems[typ]||[]).includes(item)) itemMul=1.2;
-   let base=Math.floor(Math.floor(22*power*offensive/defensive)/50)+2;
-   let ds=Array.from({length:16},(_,i)=>Math.floor(base*(85+i)/100))
-     .map(d=>Math.floor(d*stab*mult*itemMul));
-   const lo=Math.min(...ds),hi=Math.max(...ds);
-   const cond=(m==="ふんか"||m==="しおふき")?"（HP満タン時威力）":"";
-   return `<tr><td>${esc(m)}</td><td>${cat} ${typ} 威力${power}${stab>1?" STAB": ""}${cond}</td><td>${lo}–${hi} (${(lo/181*100).toFixed(1)}–${(hi/181*100).toFixed(1)}%)</td><td>${lo>=181?"耐えない":hi>=181?"乱数で耐えない可能性":"耐える"}</td></tr>`;
+ const speedOrder=effectiveSpe>player.spe?r.name+"が先制":effectiveSpe<player.spe?player.name+"が先制":"同速（素早さ同値）";
+ const speedClass=effectiveSpe===player.spe?"speed-tie":effectiveSpe<player.spe?"kang-first":"opponent-first";
+ const dmgRows=player.moves.map(([m,t,power,stab])=>{
+  const mult=typeMult(t,dex.types), base=Math.floor(Math.floor(22*power*player.atk/def)/50)+2;
+  const rolls=Array.from({length:16},(_,i)=>{let d=Math.floor(base*(85+i)/100);if(stab)d=roundGen6(d*1.5);d=Math.floor(d*mult);if(garchompMode)d=Math.floor(d*1.3);return d;});
+  const lo=Math.min(...rolls),hi=Math.max(...rolls),pct=x=>(x/hp*100).toFixed(1)+"%";
+  const ko=lo>=hp?"確定1発":hi>=hp?"乱数1発":lo*2>=hp?"確定2発以上":"確定3発以上";
+  return "<tr><td>"+m+"</td><td>"+mult+"倍"+(stab?"・タイプ一致":"")+"</td><td>"+lo+"–"+hi+"（"+pct(lo)+"–"+pct(hi)+"）</td><td>"+ko+"</td></tr>";
  }).join("");
- return `<div class="calc-detail"><h3>戦闘計算（Lv.50 / 個体値31想定）</h3><p>相手実数値：HP ${hp} / A ${atk} / B ${def} / C ${spa} / D ${spd} / S ${spe}</p><section class="speed-panel"><div class="speed-panel-title"><span>⚡ 素早さ比較</span><span class="speed-opponent">${esc(r.name)}：S ${spe} → ${effectiveSpe}${speedItemNote}</span></div><div class="speed-grid"><div class="speed-step ${firstSpeedClass}"><div class="speed-step-label">初ターン</div><div class="speed-step-sub">メガシンカしたターン／メガ前 S156</div><div class="speed-result">${speedOrderFirst}</div></div><div class="speed-step ${afterSpeedClass}"><div class="speed-step-label">2ターン目以降</div><div class="speed-step-sub">メガ後 S167</div><div class="speed-result">${speedOrderAfter}</div></div></div><p class="speed-note">※ 第6世代はメガシンカしたターンのみ、メガ前の素早さで行動順を判定。</p></section><p>先制技判定：ふいうちは優先度+1。相手の素早さに関係なく通常優先度の技より先に行動。ただし、相手の先制技・行動不能条件などで順番や成功可否が変わる場合があります。</p><h4>1. メガガルーラからの与ダメージ</h4><table class="calc-table"><tr><th>技</th><th>相性</th><th>通常時（親子愛2発合計）</th><th>確定数</th><th>グロパン後A+2</th></tr>${dmgRows}</table><h4>2. 相手の登録技からの被ダメージ</h4><table class="calc-table"><tr><th>相手の技</th><th>技データ</th><th>ダメージ（HP181比）</th><th>判定</th></tr>${rows}</table><small>簡易計算：提示された第6世代技データを使用。威力変動技・反射技などは個別計算が必要なため未計算。相手の特性・急所・天候・壁・能力ランク・技の追加効果、HP満タン条件の実際のHP状態などは未反映。STAB・タイプ相性に加え、相手の半減きのみ（ホズのみ含む）とオボンのみの回復、こだわりハチマキ／メガネ、いのちのたま、ちからのハチマキ、ものしりメガネ、たつじんのおび、タイプ強化アイテムを反映。ジュエルは消費前の1回分として扱う。グロウパンチを1回使用した後の次ターンA+2は攻撃2倍として計算。ふいうちは第6世代威力80・あく物理・優先度+1として、かみくだくと同じ威力・相性・火力で計算（相手が攻撃技を選択している場合に成功）。</small></div>`;
+ const rows=r.moves.map(m=>{
+  const mv=gen6Moves[m];
+  if(!mv)return "<tr><td>"+esc(m)+"</td><td colspan='3'>変化技</td></tr>";
+  const [typ,power,cat]=mv;
+  if(power===null)return "<tr><td>"+esc(m)+"</td><td>"+cat+" "+typ+"</td><td colspan='2'>威力変動技（個別計算）</td></tr>";
+  const offensive=cat==="物理"?atk:spa, defensive=cat==="物理"||m==="サイコショック"?player.def:player.spd;
+  const mult=typeMult(typ,player.types), stab=dex.types.includes(typ);
+  const base=Math.floor(Math.floor(22*power*offensive/defensive)/50)+2;
+  const rolls=Array.from({length:16},(_,i)=>{let d=Math.floor(base*(85+i)/100);if(stab)d=roundGen6(d*1.5);return Math.floor(d*mult);});
+  const lo=Math.min(...rolls),hi=Math.max(...rolls),pct=x=>(x/player.hp*100).toFixed(1)+"%";
+  return "<tr><td>"+esc(m)+"</td><td>"+cat+" "+typ+" 威力"+power+(stab?"・タイプ一致":"")+"</td><td>"+lo+"–"+hi+"（"+pct(lo)+"–"+pct(hi)+"）</td><td>"+(lo>=player.hp?"耐えない":hi>=player.hp?"乱数で耐えない可能性":"耐える")+"</td></tr>";
+ }).join("");
+ const notes=garchompMode?"ガブリアスはようき・A252/S252、A182/S169。いのちのたま補正1.3倍を各攻撃に適用。反動は最大HP184の10%で18ダメージ（端数切り捨て）。特性さめはだの接触時ダメージは表に含みません。":"メガガルーラはA177・S167として計算。";
+ return "<div class='calc-detail'><h3>戦闘計算（Lv.50 / 第6世代・個体値31想定）</h3><p><b>使用側：</b>"+player.name+"　HP "+player.hp+" / A "+player.atk+" / B "+player.def+" / C "+player.spa+" / D "+player.spd+" / S "+player.spe+"</p><p><b>相手実数値：</b>HP "+hp+" / A "+atk+" / B "+def+" / C "+spa+" / D "+spd+" / S "+spe+"</p><section class='speed-panel'><div class='speed-panel-title'><span>⚡ 素早さ比較</span><span class='speed-opponent'>"+esc(r.name)+"：S "+spe+(effectiveSpe!==spe?" → "+effectiveSpe+"（"+speedItem+"適用後）":"")+"</span></div><div class='speed-step "+speedClass+"'><div class='speed-step-label'>行動順</div><div class='speed-result'>"+speedOrder+"</div><div class='speed-step-sub'>使用側 S"+player.spe+" と相手の補正後S"+effectiveSpe+"を比較</div></div></section><h4>1. "+player.name+"からの与ダメージ</h4><table class='calc-table'><tr><th>技</th><th>相性</th><th>ダメージ（相手HP "+hp+" 比）</th><th>確定数</th></tr>"+dmgRows+"</table><h4>2. 相手の登録技からの被ダメージ</h4><table class='calc-table'><tr><th>相手の技</th><th>技データ</th><th>ダメージ（"+player.name+" HP "+player.hp+" 比）</th><th>判定</th></tr>"+rows+"</table><small>"+notes+" 乱数は16段階（85～100）。相手の特性、急所、天候、壁、能力ランク、追加効果などは未反映。威力変動技は個別計算が必要なため未計算。</small></div>";
 }
-
 function render(){
   const q = normalizeName(input.value.trim());
   if(!q){
