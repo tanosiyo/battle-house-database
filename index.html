@@ -694,12 +694,25 @@ function calcStatLine(r){
  const laterOrder=effectiveSpe>player.spe?r.name+"が先制":effectiveSpe<player.spe?"メガガルーラが先制":"同速（素早さ同値）";
  const firstTurnClass=effectiveSpe===preMegaSpe?"speed-tie":effectiveSpe<preMegaSpe?"kang-first":"opponent-first";
  const laterClass=effectiveSpe===player.spe?"speed-tie":effectiveSpe<player.spe?"kang-first":"opponent-first";
+ const berryByType={"ノーマル":"ホズのみ","ほのお":"オッカのみ","みず":"イトケのみ","でんき":"ソクノのみ","くさ":"リンドのみ","こおり":"ヤチェのみ","かくとう":"ヨプのみ","どく":"ビアーのみ","じめん":"シュカのみ","ひこう":"バコウのみ","エスパー":"ウタンのみ","むし":"タンガのみ","いわ":"ヨロギのみ","ゴースト":"カシブのみ","ドラゴン":"ハバンのみ","あく":"ナモのみ","はがね":"リリバのみ","フェアリー":"ロゼルのみ"};
+ const roundHalf=x=>Math.max(1,Math.floor(x+0.5));
+ const calcHit=(base,roll,stab,mult,crit=false)=>{let d=base;if(crit)d=Math.floor(d*1.5);d=Math.floor(d*roll/100);if(stab)d=roundGen6(d*1.5);d=Math.floor(d*mult);return d;};
  const dmgRows=player.moves.map(([m,t,power,stab])=>{
-  const mult=typeMult(t,dex.types), base=Math.floor(Math.floor(22*power*player.atk/def)/50)+2;
-  const rolls=Array.from({length:16},(_,i)=>{let d=Math.floor(base*(85+i)/100);if(stab)d=roundGen6(d*1.5);d=Math.floor(d*mult);return d;});
-  const lo=Math.min(...rolls),hi=Math.max(...rolls),pct=x=>(x/hp*100).toFixed(1)+"%";
-  const ko=lo>=hp?"確定1発":hi>=hp?"乱数1発":lo*2>=hp?"確定2発以上":"確定3発以上";
-  return "<tr><td>"+m+"</td><td>"+mult+"倍"+(stab?"・タイプ一致":"")+"</td><td>"+lo+"–"+hi+"（"+pct(lo)+"–"+pct(hi)+"）</td><td>"+ko+"</td></tr>";
+  const mult=typeMult(t,dex.types),base=Math.floor(Math.floor(22*power*player.atk/def)/50)+2;
+  const first=Array.from({length:16},(_,i)=>calcHit(base,85+i,stab,mult));
+  const second=Array.from({length:16},(_,i)=>roundHalf(calcHit(base,85+i,stab,mult)*0.5));
+  const total=[];for(const x of first)for(const y of second)total.push(x+y);
+  const berry=berryByType[t],berryActive=berry&&r.item===berry&&(mult>1||(t==="ノーマル"&&mult>=1));
+  const berryFirst=berryActive?first.map(x=>roundHalf(x*0.5)):first;
+  const berryTotals=[];for(const x of berryFirst)for(const y of second)berryTotals.push(x+y);
+  const useBerry=berryActive&&berryTotals.length;
+  const vals=useBerry?berryTotals:total,lo=Math.min(...vals),hi=Math.max(...vals),pct=x=>(x/hp*100).toFixed(1)+"%";
+  const oran=r.item==="オボンのみ";
+  const oranResults=[];
+  for(const x of (useBerry?berryFirst:first))for(const y of second){let left=hp-x;if(oran&&left<=Math.floor(hp/2))left=Math.min(hp,left+Math.max(1,Math.floor(hp/4)));oranResults.push(x+y);}
+  const finalVals=oran?oranResults:vals,finalLo=Math.min(...finalVals),finalHi=Math.max(...finalVals);
+  const ko=finalLo>=hp?"確定1発":finalHi>=hp?"乱数1発":finalLo*2>=hp?"確定2発以上":"確定3発以上";
+  return "<tr><td>"+m+"</td><td>"+mult+"倍"+(stab?"・タイプ一致":"")+"</td><td>"+finalLo+"–"+finalHi+"（"+pct(finalLo)+"–"+pct(finalHi)+"）</td><td>"+ko+(berryActive?"・"+berry+"は1発目のみ": "")+(oran?"・オボン回復を1発目後に判定":"")+"</td></tr>";
  }).join("");
  const rows=r.moves.map(m=>{
   const mv=gen6Moves[m];
@@ -713,7 +726,7 @@ function calcStatLine(r){
   const lo=Math.min(...rolls),hi=Math.max(...rolls),pct=x=>(x/player.hp*100).toFixed(1)+"%";
   return "<tr><td>"+esc(m)+"</td><td>"+cat+" "+typ+" 威力"+power+(stab?"・タイプ一致":"")+"</td><td>"+lo+"–"+hi+"（"+pct(lo)+"–"+pct(hi)+"）</td><td>"+(lo>=player.hp?"耐えない":hi>=player.hp?"乱数で耐えない可能性":"耐える")+"</td></tr>";
  }).join("");
- const notes="メガガルーラはA177・S167として計算。";
+ const notes="第6世代おやこあい：2発目0.5倍（五捨五超入）、親子それぞれ乱数を独立抽選。半減きのみは1発目の相性判定後のみ適用。オボンのみは1発目後にHP半分以下なら最大HPの1/4回復。グロウパンチは2発目をA+1（1.5倍）で計算。固定ダメージ・全体攻撃・連続技・溜め技・一撃必殺は対象外。";
  return "<div class='calc-detail'><h3>戦闘計算（Lv.50 / 第6世代・個体値31想定）</h3><p><b>使用側：</b>"+player.name+"　HP "+player.hp+" / A "+player.atk+" / B "+player.def+" / C "+player.spa+" / D "+player.spd+" / S "+player.spe+"</p><p><b>相手実数値：</b>HP "+hp+" / A "+atk+" / B "+def+" / C "+spa+" / D "+spd+" / S "+spe+"</p><section class='speed-panel'><div class='speed-panel-title'><span>⚡ 素早さ比較</span><span class='speed-opponent'>"+esc(r.name)+"：S "+spe+(effectiveSpe!==spe?" → "+effectiveSpe+"（"+speedItem+"適用後）":"")+"</span></div><div class='speed-step "+firstTurnClass+"'><div class='speed-step-label'>メガシンカしたターン</div><div class='speed-result'>"+firstTurnOrder+"</div><div class='speed-step-sub'>メガシンカ前のS156 と相手の補正後S"+effectiveSpe+"を比較</div></div><div class='speed-step "+laterClass+"'><div class='speed-step-label'>次のターン以降</div><div class='speed-result'>"+laterOrder+"</div><div class='speed-step-sub'>メガシンカ後のS167 と相手の補正後S"+effectiveSpe+"を比較</div></div></section><h4>1. "+player.name+"からの与ダメージ</h4><table class='calc-table'><tr><th>技</th><th>相性</th><th>ダメージ（相手HP "+hp+" 比）</th><th>確定数</th></tr>"+dmgRows+"</table><h4>2. 相手の登録技からの被ダメージ</h4><table class='calc-table'><tr><th>相手の技</th><th>技データ</th><th>ダメージ（"+player.name+" HP "+player.hp+" 比）</th><th>判定</th></tr>"+rows+"</table><small>"+notes+" 乱数は16段階（85～100）。相手の特性、急所、天候、壁、能力ランク、追加効果などは未反映。威力変動技は個別計算が必要なため未計算。</small></div>";
 }
 function render(){
